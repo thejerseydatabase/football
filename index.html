@@ -540,6 +540,7 @@
       <div class="controls" style="margin-bottom:14px;">
         <select id="f-ladder-year" aria-label="Jersey ladder year"><option value="">All-time</option></select>
         <select id="f-ladder-comp" aria-label="Jersey ladder competition"><option value="">All competitions</option></select>
+        <select id="f-ladder-jersey" aria-label="Jersey ladder jersey type"><option value="">Any jersey</option></select>
         <input type="text" id="f-ladder-search" placeholder="Search for a team&hellip;" aria-label="Search the jersey ladder for a team">
       </div>
       <div class="list-scroll" style="max-height:480px;">
@@ -973,6 +974,7 @@ const ladderToggle = document.getElementById('ladder-toggle');
 const ladderBody = document.getElementById('ladder-body');
 const fLadderYear = document.getElementById('f-ladder-year');
 const fLadderComp = document.getElementById('f-ladder-comp');
+const fLadderJersey = document.getElementById('f-ladder-jersey');
 const fLadderSearch = document.getElementById('f-ladder-search');
 const ladderTbody = document.getElementById('ladder-tbody');
 const ladderHeading = document.getElementById('ladder-heading');
@@ -1024,6 +1026,17 @@ function refreshTeamList(){
   const ladderComps = [...new Set(MATCHES.map(m => m.comp).filter(Boolean))].sort();
   fLadderComp.innerHTML = '<option value="">All competitions</option>' + ladderComps.map(c => `<option value="${c}">${c}</option>`).join('');
   if(ladderComps.includes(curLadderComp)) fLadderComp.value = curLadderComp;
+
+  // Mirrors refreshJerseyFilterOptions' bucket logic, but scoped to all
+  // matches (not just the currently selected team) since this is the
+  // all-teams ladder's own filter, not the main results list's.
+  const curLadderJersey = fLadderJersey.value;
+  const allLadderBuckets = MATCHES.flatMap(m => [jerseyBucket(m.homeJersey), jerseyBucket(m.awayJersey)]);
+  const ladderJerseyValues = KNOWN_JERSEYS.filter(j => allLadderBuckets.includes(j));
+  if(allLadderBuckets.includes('Other')) ladderJerseyValues.push('Other');
+  if(allLadderBuckets.includes('Unknown')) ladderJerseyValues.push('Unknown');
+  fLadderJersey.innerHTML = '<option value="">Any jersey</option>' + ladderJerseyValues.map(j => `<option value="${j}">${j}</option>`).join('');
+  if(ladderJerseyValues.includes(curLadderJersey)) fLadderJersey.value = curLadderJersey;
 
   refreshJerseyFilterOptions();
   renderJerseyLadder();
@@ -1394,6 +1407,8 @@ function renderJerseyLadder(){
   });
 
   let display = list;
+  const jerseyFilter = fLadderJersey.value;
+  if(jerseyFilter) display = display.filter(r => r.jersey === jerseyFilter);
   const term = fLadderSearch.value.trim().toLowerCase();
   if(term) display = display.filter(r => r.team.toLowerCase().includes(term));
 
@@ -1520,6 +1535,7 @@ ladderToggle.addEventListener('click', () => {
 });
 fLadderYear.addEventListener('change', renderJerseyLadder);
 fLadderComp.addEventListener('change', renderJerseyLadder);
+fLadderJersey.addEventListener('change', renderJerseyLadder);
 fLadderSearch.addEventListener('input', renderJerseyLadder);
 document.querySelectorAll('#ladder-box th.sortable').forEach(th => {
   th.addEventListener('click', () => {
